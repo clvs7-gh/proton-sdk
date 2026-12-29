@@ -183,10 +183,12 @@ internal interface IRevisionCryptography
     /// <param name="secrets">The secrets that read the content of the file.</param>
     /// <param name="extendedAttributes">The encrypted extended attributes of the revision, if it has some.</param>
     /// <param name="contentAuthorKeys">The keys of the claimed author of the content, that verify the extended attributes.</param>
+    /// <param name="verified">Whether the attributes were present and their signature verified.</param>
     Result<ReadOnlyMemory<byte>?, DecryptionError> DecryptExtendedAttributes(
         ContentReadingSecrets secrets,
         PgpArmoredMessage? extendedAttributes,
-        AuthorKeys contentAuthorKeys);
+        AuthorKeys contentAuthorKeys,
+        out bool verified);
 
     /// <summary>
     /// Verifies the signature of the manifest of a downloaded revision: the digests of its thumbnails and its blocks, concatenated, against

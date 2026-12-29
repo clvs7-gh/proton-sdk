@@ -65,9 +65,9 @@ internal static class RevisionOperations
     {
         var contentAuthorKeys = await client.AccountKeyProvider.GetAuthorKeysAsync(revision.SignatureEmailAddress, cancellationToken).ConfigureAwait(false);
 
-        var decryptedExtendedAttributes = client.Cryptography.Revision.DecryptExtendedAttributes(secrets, revision.ExtendedAttributes, contentAuthorKeys);
+        var decrypted = client.Cryptography.Revision.DecryptExtendedAttributes(secrets, revision.ExtendedAttributes, contentAuthorKeys, out _);
 
-        var extendedAttributes = ExtendedAttributesReader.Read(decryptedExtendedAttributes);
+        var extendedAttributes = ExtendedAttributesReader.Read(decrypted);
 
         // Whatever cannot be decrypted or read gives no claimed size. The signature is not checked here.
         return extendedAttributes.TryGetValueElseError(out var attributes, out _) ? attributes?.Common?.Size : null;

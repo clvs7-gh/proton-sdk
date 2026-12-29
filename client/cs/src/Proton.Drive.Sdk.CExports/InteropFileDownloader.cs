@@ -6,6 +6,22 @@ namespace Proton.Drive.Sdk.CExports;
 
 internal static class InteropFileDownloader
 {
+    public static async ValueTask<IMessage> HandleGetRangeLengthAsync(FileDownloaderGetRangeLengthRequest request)
+    {
+        var cancellationToken = Interop.GetCancellationToken(request.CancellationTokenSourceHandle);
+        var downloader = Interop.GetFromHandle<FileDownloader>(request.DownloaderHandle);
+        var length = await downloader.GetRangeLengthAsync(cancellationToken).ConfigureAwait(false);
+        return new Int64Value { Value = length };
+    }
+
+    public static async ValueTask<IMessage> HandleReadRangeAsync(FileDownloaderReadRangeRequest request)
+    {
+        var cancellationToken = Interop.GetCancellationToken(request.CancellationTokenSourceHandle);
+        var downloader = Interop.GetFromHandle<FileDownloader>(request.DownloaderHandle);
+        var bytes = await downloader.ReadRangeAsync(request.Offset, request.Length, cancellationToken).ConfigureAwait(false);
+        return new BytesValue { Value = ByteString.CopyFrom(bytes.Span) };
+    }
+
     public static IMessage HandleDownloadToStream(DownloadToStreamRequest request, nint bindingsHandle)
     {
         var cancellationToken = Interop.GetCancellationToken(request.CancellationTokenSourceHandle);

@@ -79,9 +79,12 @@ internal sealed class RevisionCryptography : IRevisionCryptography
     public Result<ReadOnlyMemory<byte>?, DecryptionError> DecryptExtendedAttributes(
         ContentReadingSecrets secrets,
         PgpArmoredMessage? extendedAttributes,
-        AuthorKeys contentAuthorKeys)
+        AuthorKeys contentAuthorKeys,
+        out bool verified)
     {
-        return ExtendedAttributesDecryption.Decrypt(extendedAttributes, secrets.FileKey, contentAuthorKeys).ExtendedAttributes;
+        var result = ExtendedAttributesDecryption.Decrypt(extendedAttributes, secrets.FileKey, contentAuthorKeys);
+        verified = extendedAttributes is not null && result.Author.TryGetValueElseError(out _, out _);
+        return result.ExtendedAttributes;
     }
 
     public async ValueTask<BlockUploadPayload> PrepareBlockUploadAsync(

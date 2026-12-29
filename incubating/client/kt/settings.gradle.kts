@@ -46,5 +46,5 @@ buildCache {
 }
 
 include(":sdk")
-include(":testapp")
+if (file("testapp").isDirectory) include(":testapp")
 

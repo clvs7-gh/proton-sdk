@@ -183,6 +183,12 @@ internal static class InteropMessageHandler
                 Request.PayloadOneofCase.FileDownloaderFree
                     => InteropFileDownloader.HandleFree(request.FileDownloaderFree),
 
+                Request.PayloadOneofCase.FileDownloaderGetRangeLength
+                    => await InteropFileDownloader.HandleGetRangeLengthAsync(request.FileDownloaderGetRangeLength).ConfigureAwait(false),
+
+                Request.PayloadOneofCase.FileDownloaderReadRange
+                    => await InteropFileDownloader.HandleReadRangeAsync(request.FileDownloaderReadRange).ConfigureAwait(false),
+
                 Request.PayloadOneofCase.DownloadControllerIsPaused
                     => InteropDownloadController.HandleIsPaused(request.DownloadControllerIsPaused),
 

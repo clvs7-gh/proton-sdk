@@ -14,7 +14,7 @@ android {
     namespace = "me.proton.drive.sdk"
     // The NDK of the CI image (internal/build/kotlin, from android-shared/docker-android api36-ndk).
     // Any other version is downloaded by every CI job.
-    ndkVersion = "28.1.13356709"
+    ndkVersion = providers.gradleProperty("driveSdkNdkVersion").orElse("28.1.13356709").get()
     externalNativeBuild {
         ndkBuild {
             path("src/main/jni/Android.mk")
@@ -22,7 +22,7 @@ android {
     }
     defaultConfig {
         ndk {
-            abiFilters += listOf(
+            abiFilters += providers.gradleProperty("driveSdkAbis").orNull?.split(',') ?: listOf(
                 // x86 will never be supported
                 "x86_64",
                 "armeabi-v7a",

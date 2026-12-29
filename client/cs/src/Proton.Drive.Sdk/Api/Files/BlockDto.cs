@@ -10,4 +10,7 @@ internal sealed class BlockDto
     public required string BareUrl { get; init; }
 
     public required string Token { get; init; }
+
+    [JsonPropertyName("Hash")]
+    public ReadOnlyMemory<byte> HashDigest { get; init; }
 }

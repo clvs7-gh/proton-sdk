@@ -10,6 +10,8 @@ public sealed partial class FileDownloader : IFileDownloader
     private readonly long _queueToken;
     private readonly RevisionUid _revisionUid;
     private readonly ILogger _logger;
+    private readonly SemaphoreSlim _rangeLock = new(1, 1);
+    private RevisionRangeReader? _rangeReader;
 
     private FileDownloader(ProtonDriveClient client, long queueToken, RevisionUid revisionUid, ILogger logger)
     {
@@ -65,8 +67,44 @@ public sealed partial class FileDownloader : IFileDownloader
             client.Telemetry.GetLogger("File downloader"));
     }
 
+    internal async ValueTask<long> GetRangeLengthAsync(CancellationToken cancellationToken)
+    {
+        await _rangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var reader = await GetRangeReaderAsync(cancellationToken).ConfigureAwait(false);
+            return reader.Length;
+        }
+        finally
+        {
+            _rangeLock.Release();
+        }
+    }
+
+    internal async ValueTask<ReadOnlyMemory<byte>> ReadRangeAsync(long offset, int length, CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(offset);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(length);
+        await _rangeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var reader = await GetRangeReaderAsync(cancellationToken).ConfigureAwait(false);
+            return await reader.ReadAsync(offset, length, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _rangeLock.Release();
+        }
+    }
+
     [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to record telemetry event")]
     private static partial void LogTelemetryEventFailed(ILogger logger, Exception exception);
+
+    private async ValueTask<RevisionRangeReader> GetRangeReaderAsync(CancellationToken cancellationToken)
+    {
+        return _rangeReader ??= await RevisionRangeReader.CreateAsync(_client, _revisionUid, _queueToken, cancellationToken)
+            .ConfigureAwait(false);
+    }
 
     private async Task DownloadToStreamAsync(
         Stream contentOutputStream,

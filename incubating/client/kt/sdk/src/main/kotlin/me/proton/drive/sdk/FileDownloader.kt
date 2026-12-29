@@ -8,6 +8,7 @@ import me.proton.drive.sdk.extension.toEntity
 import me.proton.drive.sdk.extension.toPercentageString
 import me.proton.drive.sdk.internal.JniDownloadController
 import me.proton.drive.sdk.internal.JniFileDownloader
+import me.proton.drive.sdk.internal.cancellationCoroutineScope
 import me.proton.drive.sdk.internal.ownedCancellationTokenSource
 import me.proton.drive.sdk.internal.toLogId
 import java.nio.channels.SeekableByteChannel
@@ -20,6 +21,16 @@ class FileDownloader internal constructor(
     private val bridge: JniFileDownloader,
     override val cancellationTokenSource: CancellationTokenSource
 ) : SdkNode(client), Downloader {
+
+    /** Returns the plaintext length after verifying the block manifest for this revision. */
+    suspend fun rangeLength(): Long = cancellationCoroutineScope { source ->
+        bridge.getRangeLength(handle, source.handle)
+    }
+
+    /** Reads bytes from a verified block. May return a short read at a block boundary or at EOF. */
+    suspend fun readRange(offset: Long, length: Int): ByteArray = cancellationCoroutineScope { source ->
+        bridge.readRange(handle, source.handle, offset, length)
+    }
 
     override suspend fun downloadToStream(
         coroutineScope: CoroutineScope,
